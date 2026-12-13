@@ -18,7 +18,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<ApiDbContext>(options =>
-    options.UseInMemoryDatabase("DesksDb"));
+    options.UseSqlite(builder.Configuration.GetConnectionString("Database")));
 
 builder.Services.AddCors(options =>
 {
