@@ -49,9 +49,9 @@ app.MapControllers();
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ApiDbContext>();
-    await dbContext.Database.EnsureCreatedAsync();
+    await dbContext.Database.MigrateAsync();
 
-    Seeder.Seed(dbContext);
+    await Seeder.Seed(dbContext);
 }
 
 app.Run();

@@ -1,12 +1,19 @@
 using Data;
+using Microsoft.EntityFrameworkCore;
 using Models;
 
 namespace utils;
 
 public class Seeder
 {
-    public async static void Seed(ApiDbContext context)
+    public static async Task Seed(ApiDbContext context)
     {
+        // data persists in SQLite, so only seed an empty database
+        if (await context.Desks.AnyAsync() || await context.Users.AnyAsync())
+        {
+            return;
+        }
+
         context.Users.AddRange(
         new User { FirstName = "Demo", LastName = "User" },
         new User { FirstName = "John", LastName = "Reservationer" }
