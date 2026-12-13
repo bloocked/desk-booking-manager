@@ -3,6 +3,7 @@ using Data;
 using Models;
 using System.Text.Json.Serialization;
 using utils;
+using Auth0.AspNetCore.Authentication.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +31,14 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddAuth0ApiAuthentication(options =>
+{
+    options.Domain = builder.Configuration["Auth0:Domain"];
+    options.Audience = builder.Configuration["Auth0:Audience"];
+});
+
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -46,6 +55,9 @@ app.UseCors();
 
 app.MapControllers();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ApiDbContext>();
@@ -53,5 +65,16 @@ using (var scope = app.Services.CreateScope())
 
     await Seeder.Seed(dbContext);
 }
+
+// Public endpoint - no authentication required
+app.MapGet("/api/public", () => 
+    Results.Ok(new { Message = "This endpoint is public" }))
+    .WithName("GetPublic");
+
+// Protected endpoint - requires authentication
+app.MapGet("/api/private", () => 
+    Results.Ok(new { Message = "This endpoint requires authentication" }))
+    .RequireAuthorization()
+    .WithName("GetPrivate");
 
 app.Run();
