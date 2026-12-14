@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth0 } from "@auth0/auth0-react";
 import { getFormattedDefaultDate } from "../utils/date";
 import { apiFetch } from "../utils/api";
 import DatePicker from "../components/Date/DatePicker";
@@ -14,22 +15,32 @@ const Home = () => {
     const [desks, setDesks] = useState([]);
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const { isAuthenticated, isLoading: authLoading, getAccessTokenSilently } = useAuth0();
 
     const loadDesks = () => {
-        apiFetch(`Desks`)
+        return apiFetch(`Desks`)
             .then((desksData) => setDesks(desksData))
             .catch((error) => alert(`Failed to load desks: ${error.message}`));
     };
 
-    const loadUser = () => {
-        apiFetch(`Users/${USER_ID}`)
+    // Users endpoint requires login, so send the access token
+    const loadUser = async () => {
+        const token = await getAccessTokenSilently();
+        return apiFetch(`Users/${USER_ID}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
             .then((userData) => setUser(userData))
             .catch((error) => alert(`Failed to load user: ${error.message}`));
     };
 
     useEffect(() => {
-        Promise.all([loadUser(), loadDesks()]).finally(() => setLoading(false));
-    }, []);
+        // wait until Auth0 knows whether the user is logged in
+        if (authLoading) return;
+
+        // desks are public, the user is only loaded when logged in
+        const requests = isAuthenticated ? [loadUser(), loadDesks()] : [loadDesks()];
+        Promise.all(requests).finally(() => setLoading(false));
+    }, [authLoading, isAuthenticated]);
 
     if (loading) return <h1>Loading...</h1>;
 
