@@ -15,7 +15,7 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213175207_InitialCreate";
+    public override string LastMigrationId => "20261214212112_AddAuth0IdToUser";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -94,6 +94,9 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("INTEGER");
 
+                b.Property<string>("Auth0Id")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("FirstName")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -104,7 +107,7 @@ partial class ApiDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("FirstName", "LastName")
+                b.HasIndex("Auth0Id")
                     .IsUnique();
 
                 b.ToTable("Users");

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Enums;
 using DTOs.Reservations;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Controllers;
 
@@ -81,9 +82,12 @@ public class ReservationsController : ControllerBase
             return BadRequest("Invalid DeskId");
         }
 
-        if (await _context.Users.FindAsync(reservationDto.UserId) == null)
+        // the user comes from the signed token, never from the request body (prevents IDOR)
+        var currentUser = await GetCurrentUserAsync();
+        if (currentUser == null)
         {
-            return BadRequest("Invalid UserId");
+            // valid token, but no profile yet (PUT /api/Users/me wasn't called)
+            return Forbid();
         }
 
         if (reservationDto.StartDate > reservationDto.EndDate)
@@ -114,7 +118,7 @@ public class ReservationsController : ControllerBase
         var reservation = new Reservation
         {
             DeskId = reservationDto.DeskId,
-            UserId = reservationDto.UserId,
+            UserId = currentUser.Id,
             StartDate = reservationDto.StartDate,
             EndDate = reservationDto.EndDate
         };
@@ -141,6 +145,14 @@ public class ReservationsController : ControllerBase
             return NotFound();
         }
 
+        // [Authorize] only proves *who* you are (authentication).
+        // Whether you may touch *this* booking is a separate check (authorization).
+        var currentUser = await GetCurrentUserAsync();
+        if (currentUser == null || reservation.UserId != currentUser.Id)
+        {
+            return Forbid();
+        }
+
         if (cancelDate != null && (cancelDate > reservation.EndDate || cancelDate < reservation.StartDate))
         {
             return BadRequest("CancelDate must be within the reservation period");
@@ -159,6 +171,13 @@ public class ReservationsController : ControllerBase
         return NoContent();
     }
 
+
+    private async Task<User?> GetCurrentUserAsync()
+    {
+        // `sub` from the token (ASP.NET stores it as NameIdentifier)
+        var auth0Id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return await _context.Users.FirstOrDefaultAsync(u => u.Auth0Id == auth0Id);
+    }
 
     private static ReservationStatus GetStatus(Reservation r, DateOnly today)
     {

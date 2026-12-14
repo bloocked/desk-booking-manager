@@ -23,7 +23,7 @@ public class ApiDbContext : DbContext
             entity.Property(e => e.FirstName).IsRequired();
             entity.Property(e => e.LastName).IsRequired();
 
-            entity.HasIndex(e => new { e.FirstName, e.LastName }).IsUnique();
+            entity.HasIndex(e => e.Auth0Id).IsUnique();
         });
 
         modelBuilder.Entity<Desk>(entity =>
