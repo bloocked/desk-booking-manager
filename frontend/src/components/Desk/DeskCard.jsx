@@ -24,8 +24,9 @@ const DeskCard = ({ desk, user, fromDate, toDate, onReservationUpdate }) => {
     const activeMaintenances = desk.maintenances.filter((m) => isOccupied(m));
 
     const activeReservations = desk.reservations.filter((r) => isOccupied(r));
-    const otherUserReservation = activeReservations.find((r) => r.userId !== user.id);
-    const selfReservation = activeReservations.find((r) => r.userId === user.id);
+    // user is null when logged out, so every reservation belongs to someone else
+    const otherUserReservation = activeReservations.find((r) => r.userId !== user?.id);
+    const selfReservation = activeReservations.find((r) => user && r.userId === user.id);
 
     let deskStatus = DESK_STATUS.AVAILABLE;
 
@@ -102,10 +103,21 @@ const DeskCard = ({ desk, user, fromDate, toDate, onReservationUpdate }) => {
     }
 
     useEffect(() => {
-        if (isHovered && deskStatus === DESK_STATUS.OCCUPIED_OTHER && !reservedOtherDetails) {
+        // names are only shown to logged-in users (Users endpoint requires login)
+        if (
+            isAuthenticated &&
+            isHovered &&
+            deskStatus === DESK_STATUS.OCCUPIED_OTHER &&
+            !reservedOtherDetails
+        ) {
             const otherUserId = otherUserReservation.userId;
 
-            apiFetch(`Users/${otherUserId}`)
+            getAccessTokenSilently()
+                .then((token) =>
+                    apiFetch(`Users/${otherUserId}`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    })
+                )
                 .then((data) => setReservedUserDetails(data))
                 .catch((error) => console.error("Failed to load user details:", error));
         }
@@ -158,6 +170,11 @@ const DeskCard = ({ desk, user, fromDate, toDate, onReservationUpdate }) => {
                     Reserved by: {reservedOtherDetails.firstName} {reservedOtherDetails.lastName}
                 </p>
             );
+        }
+
+        // logged out: show that the desk is taken, but not by whom
+        if (deskStatus === DESK_STATUS.OCCUPIED_OTHER) {
+            return <p>Reserved</p>;
         }
     };
 
