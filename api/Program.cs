@@ -53,10 +53,10 @@ app.UseHttpsRedirection();
 
 app.UseCors();
 
-app.MapControllers();
-
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapControllers();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -65,16 +65,5 @@ using (var scope = app.Services.CreateScope())
 
     await Seeder.Seed(dbContext);
 }
-
-// Public endpoint - no authentication required
-app.MapGet("/api/public", () => 
-    Results.Ok(new { Message = "This endpoint is public" }))
-    .WithName("GetPublic");
-
-// Protected endpoint - requires authentication
-app.MapGet("/api/private", () => 
-    Results.Ok(new { Message = "This endpoint requires authentication" }))
-    .RequireAuthorization()
-    .WithName("GetPrivate");
 
 app.Run();

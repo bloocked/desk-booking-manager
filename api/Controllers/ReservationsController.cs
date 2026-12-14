@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Enums;
 using DTOs.Reservations;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Controllers;
 
@@ -71,6 +72,7 @@ public class ReservationsController : ControllerBase
         return Ok(reservationDto);
     }
 
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> CreateReservation(ReservationCreateDto reservationDto)
     {
@@ -116,6 +118,7 @@ public class ReservationsController : ControllerBase
         });
     }
 
+    [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> CancelReservation(int id, [FromQuery] DateOnly? cancelDate)
     {

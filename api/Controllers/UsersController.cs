@@ -1,6 +1,7 @@
 using Data;
 using Microsoft.AspNetCore.Mvc;
 using DTOs.Users;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Controllers;
 
@@ -15,6 +16,7 @@ public class UsersController : ControllerBase
         _context = context;
     }
 
+    [Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetUser(int id)
     {
