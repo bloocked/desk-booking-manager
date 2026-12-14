@@ -16,7 +16,7 @@ const DeskCard = ({ desk, user, fromDate, toDate, onReservationUpdate }) => {
     const [isHovered, setIsHovered] = useState(false);
     const [reservedOtherDetails, setReservedUserDetails] = useState(null);
     const [showReservationModal, setShowReservationModal] = useState(false);
-    const { isAuthenticated, loginWithRedirect } = useAuth0();
+    const { isAuthenticated, loginWithRedirect, getAccessTokenSilently } = useAuth0();
 
     const isOccupied = (scheduledOccupancy) =>
         scheduledOccupancy.startDate <= toDate && scheduledOccupancy.endDate >= fromDate;
@@ -52,8 +52,11 @@ const DeskCard = ({ desk, user, fromDate, toDate, onReservationUpdate }) => {
     }
 
     async function handleReserve(deskId, fromDate, toDate) {
+        const token = await getAccessTokenSilently();
+
         const response = await apiFetch(`Reservations/`, {
             method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
             body: JSON.stringify({
                 deskId: deskId,
                 userId: user.id,
@@ -74,15 +77,19 @@ const DeskCard = ({ desk, user, fromDate, toDate, onReservationUpdate }) => {
     }
 
     async function handleCancel() {
+        const token = await getAccessTokenSilently();
+
         if (isSingularDate) {
             await apiFetch(`Reservations/${selfReservation.id}?cancelDate=${fromDate}`, {
                 method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` },
             }).catch((error) => {
                 alert("Failed to cancel reservation for the selected date");
             });
         } else {
             await apiFetch(`Reservations/${selfReservation.id}`, {
                 method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` },
             }).catch((error) => {
                 alert("Failed to cancel reservation");
             });
