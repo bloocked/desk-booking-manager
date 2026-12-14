@@ -2,11 +2,11 @@ import { formatDay } from "../../utils/date";
 import { DAY_STATUS, getDayStatus } from "../../utils/deskStatus";
 
 // Desks (rows) x days (columns) for one week
-const WeekSchedule = ({ desks, days, today, userId, names, onFreeClick, onMineClick }) => {
+const WeekSchedule = ({ desks, days, today, userId, onFreeClick, onMineClick }) => {
     if (desks.length === 0) return <p className="text-gray-500">No desks yet.</p>;
 
     return (
-        <div className="overflow-x-auto bg-white">
+        <div className="overflow-x-auto rounded bg-white">
             <table className="w-full min-w-[640px] table-fixed border-collapse text-sm">
                 <thead>
                     <tr className="border-b border-gray-300">
@@ -34,7 +34,6 @@ const WeekSchedule = ({ desks, days, today, userId, names, onFreeClick, onMineCl
                                     <DayCell
                                         status={getDayStatus(desk, day, userId)}
                                         isPast={day < today}
-                                        names={names}
                                         onFreeClick={() => onFreeClick(desk, day)}
                                         onMineClick={(reservation) => onMineClick(desk, reservation, day)}
                                     />
@@ -50,10 +49,9 @@ const WeekSchedule = ({ desks, days, today, userId, names, onFreeClick, onMineCl
 
 const cellBase = "flex h-12 w-full items-center justify-center rounded px-1 text-xs";
 
-// diagonal stripes = "not available" (Tailwind arbitrary value; "_" means a space)
-const PAST_BACKGROUND = "bg-[repeating-linear-gradient(135deg,#f9fafb_0_6px,#d1d5db_6px_8px)]";
+const PAST_BACKGROUND = "bg-gray-50";
 
-const DayCell = ({ status, isPast, names, onFreeClick, onMineClick }) => {
+const DayCell = ({ status, isPast, onFreeClick, onMineClick }) => {
     // past days stay visible (to see old reservations), but their buttons are disabled
     const pastClass = isPast ? "opacity-60 saturate-50" : "";
     const disabledClass = "disabled:cursor-not-allowed";
@@ -83,8 +81,8 @@ const DayCell = ({ status, isPast, names, onFreeClick, onMineClick }) => {
             );
 
         case DAY_STATUS.TAKEN: {
-            // names only come back for logged-in users
-            const name = names[status.reservation.userId];
+            // the API only sends userName to logged-in users
+            const name = status.reservation.userName;
             return (
                 <div className={`${cellBase} ${pastClass} bg-gray-200 text-gray-600`} title={name ?? "Booked"}>
                     <span className="truncate">{name ?? "Booked"}</span>
@@ -113,7 +111,7 @@ export const ScheduleLegend = () => (
         <LegendItem className="bg-blue-600" label="Yours" />
         <LegendItem className="bg-gray-200" label="Booked" />
         <LegendItem className="bg-red-100" label="Maintenance" />
-        <LegendItem className={PAST_BACKGROUND} label="Past" />
+        <LegendItem className={`${PAST_BACKGROUND} ring-1 ring-gray-300`} label="Past" />
     </div>
 );
 

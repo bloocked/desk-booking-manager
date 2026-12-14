@@ -7,7 +7,7 @@ import Home from "./pages/Home.jsx";
 // actions that modify data (reserve, cancel) require login
 function App() {
     return (
-        <div className="min-h-screen bg-gray-50 text-gray-900">
+        <div className="min-h-screen bg-gray-100 text-gray-900">
             <Header />
             <main className="mx-auto max-w-6xl px-6 py-8">
                 <Routes>

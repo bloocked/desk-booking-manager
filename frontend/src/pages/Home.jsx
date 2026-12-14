@@ -6,7 +6,6 @@ import ReservationModal from "../components/Reservation/ReservationModal";
 import CancelModal from "../components/Reservation/CancelModal";
 import { useDesks } from "../hooks/useDesks";
 import { useCurrentUser } from "../hooks/useCurrentUser";
-import { useUserNames } from "../hooks/useUserNames";
 import { useReservationActions } from "../hooks/useReservationActions";
 import { addDays, formatDay, getToday, getWeekStart, isWeekend } from "../utils/date";
 
@@ -29,12 +28,6 @@ const Home = () => {
     const [reserving, setReserving] = useState(null); // { desk, day }
     const [cancelling, setCancelling] = useState(null); // { desk, reservation, day }
 
-    // names of people with reservations (only loaded when logged in)
-    const otherUserIds = desks
-        .flatMap((desk) => desk.reservations.map((r) => r.userId))
-        .filter((id) => id !== user?.id);
-    const names = useUserNames(otherUserIds);
-
     const handleFreeClick = (desk, day) => {
         // browsing is public, reserving requires login
         if (!isAuthenticated) {
@@ -46,7 +39,7 @@ const Home = () => {
 
     const handleReserve = async (deskId, fromDate, toDate) => {
         try {
-            await createReservation(deskId, user.id, fromDate, toDate);
+            await createReservation(deskId, fromDate, toDate);
             setReserving(null);
             await reload();
         } catch (error) {
@@ -103,7 +96,6 @@ const Home = () => {
                 days={days}
                 today={today}
                 userId={user?.id ?? null}
-                names={names}
                 onFreeClick={handleFreeClick}
                 onMineClick={(desk, reservation, day) => setCancelling({ desk, reservation, day })}
             />

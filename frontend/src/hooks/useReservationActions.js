@@ -4,11 +4,11 @@ import { useAuthFetch } from "./useAuthFetch";
 export const useReservationActions = () => {
     const authFetch = useAuthFetch();
 
-    // TODO (step 3): drop userId - the API should take the user from the token
-    const createReservation = (deskId, userId, startDate, endDate) =>
+    // no userId: the API takes the user from the token
+    const createReservation = (deskId, startDate, endDate) =>
         authFetch("Reservations", {
             method: "POST",
-            body: JSON.stringify({ deskId, userId, startDate, endDate }),
+            body: JSON.stringify({ deskId, startDate, endDate }),
         });
 
     // without cancelDate the whole reservation is cancelled, with it only that day

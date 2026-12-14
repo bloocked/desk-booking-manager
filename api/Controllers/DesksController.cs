@@ -21,6 +21,10 @@ public class DesksController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetDesks()
     {
+        // No [Authorize] here: the endpoint is public. But if the request does carry a valid
+        // token, UseAuthentication() has already filled `User`, so we can tell who is asking.
+        var isLoggedIn = User.Identity?.IsAuthenticated == true;
+
         var desks = await _context.Desks
             .Include(d => d.Reservations)
                 .ThenInclude(r => r.User)
@@ -34,6 +38,7 @@ public class DesksController : ControllerBase
             {
                 Id = r.Id,
                 UserId = r.UserId,
+                UserName = isLoggedIn ? $"{r.User.FirstName} {r.User.LastName}".Trim() : null,
                 DeskId = r.DeskId,
                 StartDate = r.StartDate,
                 EndDate = r.EndDate

@@ -49,3 +49,12 @@ export const formatDay = (dateString, options = { weekday: "short", day: "numeri
 
 export const formatPeriod = (startDate, endDate) =>
     startDate === endDate ? formatDay(startDate) : `${formatDay(startDate)} – ${formatDay(endDate)}`;
+
+// every day from startDate to endDate (both included), e.g. for a reservation
+export const getDaysBetween = (startDate, endDate) => {
+    const days = [];
+    for (let day = startDate; day <= endDate; day = addDays(day, 1)) {
+        days.push(day);
+    }
+    return days;
+};
