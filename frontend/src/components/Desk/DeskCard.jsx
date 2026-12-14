@@ -65,7 +65,8 @@ const DeskCard = ({ desk, user, fromDate, toDate, onReservationUpdate }) => {
                 endDate: toDate,
             }),
         }).catch((error) => {
-            alert("Failed to create reservation");
+            // show the backend's message (e.g. 409 "Desk is already reserved...")
+            alert(`Failed to create reservation: ${error.message}`);
         });
 
         setShowReservationModal(false);
