@@ -91,11 +91,24 @@ public class ReservationsController : ControllerBase
             return BadRequest("StartDate must be before EndDate");
         }
 
+        // the frontend also blocks past dates, but the API must not trust the client
+        if (reservationDto.StartDate < DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            return BadRequest("Cannot reserve dates in the past");
+        }
+
         if (await _context.Reservations.AnyAsync(r => r.DeskId == reservationDto.DeskId &&
                                                        r.EndDate >= reservationDto.StartDate &&
                                                        r.StartDate <= reservationDto.EndDate))
         {
             return Conflict("Desk is already reserved for the selected dates");
+        }
+
+        if (await _context.Maintenances.AnyAsync(m => m.DeskId == reservationDto.DeskId &&
+                                                       m.EndDate >= reservationDto.StartDate &&
+                                                       m.StartDate <= reservationDto.EndDate))
+        {
+            return Conflict("Desk is under maintenance for the selected dates");
         }
 
         var reservation = new Reservation
