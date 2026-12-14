@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth0 } from "@auth0/auth0-react";
 import { apiFetch } from "../../utils/api.js";
 import ReservationModal from "../Reservation/ReservationModal.jsx";
 
@@ -15,6 +16,7 @@ const DeskCard = ({ desk, user, fromDate, toDate, onReservationUpdate }) => {
     const [isHovered, setIsHovered] = useState(false);
     const [reservedOtherDetails, setReservedUserDetails] = useState(null);
     const [showReservationModal, setShowReservationModal] = useState(false);
+    const { isAuthenticated, loginWithRedirect } = useAuth0();
 
     const isOccupied = (scheduledOccupancy) =>
         scheduledOccupancy.startDate <= toDate && scheduledOccupancy.endDate >= fromDate;
@@ -124,6 +126,10 @@ const DeskCard = ({ desk, user, fromDate, toDate, onReservationUpdate }) => {
             return (
                 <ReserveButton
                     onClick={() => {
+                        if (!isAuthenticated) {
+                            loginWithRedirect();
+                            return;
+                        }
                         setShowReservationModal(true);
                     }}
                 />
