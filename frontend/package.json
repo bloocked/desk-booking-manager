@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@auth0/auth0-react": "^2.31.0",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@tailwindcss/vite": "^4.1.18",
     "react": "^19.2.0",
+    "react-day-picker": "^10.0.3",
     "react-dom": "^19.2.0",
     "react-router": "^7.11.0",
     "tailwindcss": "^4.1.18"

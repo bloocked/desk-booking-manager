@@ -1,84 +1,131 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
-import { getFormattedDefaultDate } from "../utils/date";
-import { apiFetch } from "../utils/api";
-import DatePicker from "../components/Date/DatePicker";
-import DeskContainer from "../components/Desk/DeskContainer";
-import NavButton from "../components/Button/NavButton";
+import Button from "../components/Common/Button";
+import WeekSchedule, { ScheduleLegend } from "../components/Schedule/WeekSchedule";
+import ReservationModal from "../components/Reservation/ReservationModal";
+import CancelModal from "../components/Reservation/CancelModal";
+import { useDesks } from "../hooks/useDesks";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { useUserNames } from "../hooks/useUserNames";
+import { useReservationActions } from "../hooks/useReservationActions";
+import { addDays, formatDay, getToday, getWeekStart, isWeekend } from "../utils/date";
 
-const API_URL = import.meta.env.VITE_API_URL;
-const USER_ID = import.meta.env.VITE_DEFAULT_USER_ID;
+const WORKDAYS = 5;
 
 const Home = () => {
-    const [toDate, setToDate] = useState(getFormattedDefaultDate());
-    const [fromDate, setFromDate] = useState(getFormattedDefaultDate());
-    const [desks, setDesks] = useState([]);
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const { isAuthenticated, isLoading: authLoading, getAccessTokenSilently } = useAuth0();
+    const { isAuthenticated, loginWithRedirect } = useAuth0();
+    const { desks, loading: desksLoading, reload } = useDesks();
+    const { user, loading: userLoading } = useCurrentUser();
+    const { createReservation, cancelReservation } = useReservationActions();
 
-    const loadDesks = () => {
-        return apiFetch(`Desks`)
-            .then((desksData) => setDesks(desksData))
-            .catch((error) => alert(`Failed to load desks: ${error.message}`));
+    const today = getToday();
+    const currentWeek = getWeekStart(today);
+    // on weekends, start on next week - the current one is already over
+    // (past weeks can still be browsed with the "previous week" button)
+    const [weekStart, setWeekStart] = useState(isWeekend(today) ? addDays(currentWeek, 7) : currentWeek);
+    const days = Array.from({ length: WORKDAYS }, (_, i) => addDays(weekStart, i));
+    const isPastWeek = days[days.length - 1] < today;
+
+    const [reserving, setReserving] = useState(null); // { desk, day }
+    const [cancelling, setCancelling] = useState(null); // { desk, reservation, day }
+
+    // names of people with reservations (only loaded when logged in)
+    const otherUserIds = desks
+        .flatMap((desk) => desk.reservations.map((r) => r.userId))
+        .filter((id) => id !== user?.id);
+    const names = useUserNames(otherUserIds);
+
+    const handleFreeClick = (desk, day) => {
+        // browsing is public, reserving requires login
+        if (!isAuthenticated) {
+            loginWithRedirect();
+            return;
+        }
+        if (user) setReserving({ desk, day });
     };
 
-    // Users endpoint requires login, so send the access token
-    const loadUser = async () => {
-        const token = await getAccessTokenSilently();
-        return apiFetch(`Users/${USER_ID}`, {
-            headers: { Authorization: `Bearer ${token}` },
-        })
-            .then((userData) => setUser(userData))
-            .catch((error) => alert(`Failed to load user: ${error.message}`));
+    const handleReserve = async (deskId, fromDate, toDate) => {
+        try {
+            await createReservation(deskId, user.id, fromDate, toDate);
+            setReserving(null);
+            await reload();
+        } catch (error) {
+            // shows the backend's message, e.g. 409 "Desk is already reserved..."
+            alert(`Could not book: ${error.message}`);
+        }
     };
 
-    useEffect(() => {
-        // wait until Auth0 knows whether the user is logged in
-        if (authLoading) return;
+    const handleCancel = async (reservationId, cancelDate) => {
+        try {
+            await cancelReservation(reservationId, cancelDate);
+            setCancelling(null);
+            await reload();
+        } catch (error) {
+            alert(`Could not cancel: ${error.message}`);
+        }
+    };
 
-        // desks are public, the user is only loaded when logged in
-        const requests = isAuthenticated ? [loadUser(), loadDesks()] : [loadDesks()];
-        Promise.all(requests).finally(() => setLoading(false));
-    }, [authLoading, isAuthenticated]);
-
-    if (loading) return <h1>Loading...</h1>;
+    if (desksLoading || userLoading) return <p className="text-gray-500">Loading...</p>;
 
     return (
-        <div className="min-h-screen m-15">
-            <form
-                id="date-range-form"
-                className="flex flex-col m-4 pb-4 border-b-2 border-gray-300"
-            >
-                <div className="flex items-center justify-between pb-2">
-                    <h2 className="text-4xl pb-4">Select reservation date range:</h2>
-                    <NavButton to="/profile" label="Go to Profile" />
+        <div className="space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-semibold">Schedule</h1>
+                    {!isAuthenticated && <p className="mt-1 text-sm text-gray-600">Log in to book a desk.</p>}
                 </div>
 
-                <DatePicker
-                    id="from-date"
-                    label="From:"
-                    date={fromDate}
-                    setDate={setFromDate}
-                    minDate={getFormattedDefaultDate()}
-                    maxDate={toDate}
-                />
-                <DatePicker
-                    id="to-date"
-                    label="To:"
-                    date={toDate}
-                    setDate={setToDate}
-                    minDate={fromDate}
-                />
-            </form>
+                <div className="flex items-center gap-2">
+                    <Button onClick={() => setWeekStart(addDays(weekStart, -7))} aria-label="Previous week">
+                        ‹
+                    </Button>
+                    <span className="w-44 text-center font-medium">
+                        {formatDay(days[0], { day: "numeric", month: "short" })} -{" "}
+                        {formatDay(days[days.length - 1], { day: "numeric", month: "short", year: "numeric" })}
+                    </span>
+                    <Button onClick={() => setWeekStart(addDays(weekStart, 7))} aria-label="Next week">
+                        ›
+                    </Button>
+                    <Button onClick={() => setWeekStart(currentWeek)} disabled={weekStart === currentWeek}>
+                        This week
+                    </Button>
+                </div>
+            </div>
 
-            <DeskContainer
+            {isPastWeek && (
+                <p className="rounded bg-amber-100 px-3 py-2 text-sm text-amber-900">
+                    This week has passed. Bookings can't be changed.
+                </p>
+            )}
+
+            <WeekSchedule
                 desks={desks}
-                user={user}
-                fromDate={fromDate}
-                toDate={toDate}
-                onReservationUpdate={loadDesks}
+                days={days}
+                today={today}
+                userId={user?.id ?? null}
+                names={names}
+                onFreeClick={handleFreeClick}
+                onMineClick={(desk, reservation, day) => setCancelling({ desk, reservation, day })}
             />
+            <ScheduleLegend />
+
+            {reserving && (
+                <ReservationModal
+                    desk={reserving.desk}
+                    initialDate={reserving.day}
+                    onClose={() => setReserving(null)}
+                    onConfirm={handleReserve}
+                />
+            )}
+            {cancelling && (
+                <CancelModal
+                    deskNumber={cancelling.desk.number}
+                    reservation={cancelling.reservation}
+                    day={cancelling.day}
+                    onClose={() => setCancelling(null)}
+                    onCancel={handleCancel}
+                />
+            )}
         </div>
     );
 };

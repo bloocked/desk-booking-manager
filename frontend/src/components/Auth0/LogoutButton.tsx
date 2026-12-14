@@ -5,7 +5,7 @@ const LogoutButton = () => {
   return (
     <button
       onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
-      className="flex justify-center border border-black px-4 py-2 w-40 rounded hover:bg-gray-200"
+      className="rounded bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-300"
     >
       Log Out
     </button>

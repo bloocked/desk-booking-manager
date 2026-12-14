@@ -1,80 +1,70 @@
 import { useState } from "react";
-import { getFormattedDefaultDate } from "../../utils/date";
+import { DayPicker } from "react-day-picker";
+import "react-day-picker/style.css";
+import Modal from "../Common/Modal";
+import Button from "../Common/Button";
+import { formatPeriod, parseDate, toDateString, toDayPickerRange } from "../../utils/date";
 
-// two date ranges overlap if each one starts before the other ends
-// (dates are "YYYY-MM-DD" strings, so string comparison works)
-const overlaps = (period, fromDate, toDate) =>
-    period.startDate <= toDate && period.endDate >= fromDate;
+// Pick a date range for one desk.
+// Past, reserved and maintenance days are disabled - the backend checks the same rules (400/409).
+const ReservationModal = ({ desk, initialDate, onClose, onConfirm }) => {
+    const [range, setRange] = useState({ from: parseDate(initialDate), to: parseDate(initialDate) });
+    const [submitting, setSubmitting] = useState(false);
 
-const ReservationModal = ({ desk, initialFromDate, initialToDate, onClose, onConfirm }) => {
-    const [fromDate, setFromDate] = useState(initialFromDate);
-    const [toDate, setToDate] = useState(initialToDate);
+    const reservedDays = desk.reservations.map(toDayPickerRange);
+    const maintenanceDays = desk.maintenances.map(toDayPickerRange);
 
-    // early feedback only - the backend does the same checks and returns 409
-    let error = null;
-    if (desk.reservations.some((r) => overlaps(r, fromDate, toDate))) {
-        error = "Desk is already reserved for some of these dates";
-    } else if (desk.maintenances.some((m) => overlaps(m, fromDate, toDate))) {
-        error = "Desk is under maintenance for some of these dates";
-    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    const handleSubmit = (event) => {
+    // a single clicked day means a one-day reservation
+    const fromDate = range?.from ? toDateString(range.from) : null;
+    const toDate = range?.from ? toDateString(range.to ?? range.from) : null;
+
+    const handleSubmit = async (event) => {
         event.preventDefault();
-
-        onConfirm(desk.id, fromDate, toDate);
+        setSubmitting(true);
+        await onConfirm(desk.id, fromDate, toDate);
+        setSubmitting(false);
     };
 
     return (
-        <div className="fixed inset-0 flex items-center justify-center" onClick={onClose}>
-            <div
-                className="bg-white rounded-lg p-6 shadow-xl max-w-md w-full mx-4 border-2"
-                onClick={(e) => e.stopPropagation()}
-            >
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <h2 className="text-xl font-bold">Reserve Desk {desk.number}</h2>
-                    <div>
-                        <label className="flex mb-1 ml-1">From:</label>
-                        <input
-                            type="date"
-                            required
-                            min={getFormattedDefaultDate()}
-                            max={toDate}
-                            value={fromDate}
-                            onChange={(e) => setFromDate(e.target.value)}
-                            className="w-full border rounded p-2"
-                        />
-                    </div>
-                    <div>
-                        <label className="flex mb-1 ml-1">To:</label>
-                        <input
-                            type="date"
-                            required
-                            min={fromDate}
-                            value={toDate}
-                            onChange={(e) => setToDate(e.target.value)}
-                            className="w-full border rounded p-2"
-                        />
-                    </div>
-                    {error && <p className="text-red-600">{error}</p>}
-                    <div className="flex gap-2 justify-end">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-4 py-2 border rounded hover:bg-gray-100"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={Boolean(error)}
-                            className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            Confirm
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+        <Modal title={`Book desk ${desk.number}`} onClose={onClose}>
+            <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="flex justify-center">
+                    <DayPicker
+                        mode="range"
+                        selected={range}
+                        onSelect={setRange}
+                        defaultMonth={parseDate(initialDate)}
+                        weekStartsOn={1}
+                        disabled={[{ before: today }, ...reservedDays, ...maintenanceDays]}
+                        // a selected range can't span across a disabled day
+                        excludeDisabled
+                        modifiers={{ reserved: reservedDays, maintenance: maintenanceDays }}
+                        modifiersClassNames={{
+                            reserved: "bg-gray-100 text-gray-500 line-through",
+                            maintenance: "bg-red-50 text-red-700 line-through",
+                        }}
+                        style={{
+                            "--rdp-accent-color": "#1d4ed8",
+                            "--rdp-accent-background-color": "#dbeafe",
+                        }}
+                    />
+                </div>
+
+                <p className="text-center text-sm text-gray-600">
+                    {fromDate ? formatPeriod(fromDate, toDate) : "Pick a day or range"}
+                </p>
+
+                <div className="flex justify-end gap-2">
+                    <Button onClick={onClose}>Close</Button>
+                    <Button type="submit" variant="primary" disabled={!fromDate || submitting}>
+                        {submitting ? "Booking..." : "Book"}
+                    </Button>
+                </div>
+            </form>
+        </Modal>
     );
 };
 

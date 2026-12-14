@@ -1,1 +1,11 @@
 @import "tailwindcss";
+
+/* IBM Plex Sans, bundled locally via @fontsource (no Google Fonts request) */
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+
+/* Tailwind v4: override the default sans font */
+@theme {
+    --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+}
