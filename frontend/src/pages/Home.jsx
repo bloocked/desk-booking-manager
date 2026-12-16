@@ -7,6 +7,7 @@ import CancelModal from "../components/Reservation/CancelModal";
 import { useDesks } from "../hooks/useDesks";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { useReservationActions } from "../hooks/useReservationActions";
+import { useHolidays } from "../hooks/useHolidays";
 import { addDays, formatDay, getToday, getWeekStart, isWeekend } from "../utils/date";
 
 const WORKDAYS = 5;
@@ -16,6 +17,7 @@ const Home = () => {
     const { desks, loading: desksLoading, reload } = useDesks();
     const { user, loading: userLoading } = useCurrentUser();
     const { createReservation, cancelReservation } = useReservationActions();
+    const holidays = useHolidays();
 
     const today = getToday();
     const currentWeek = getWeekStart(today);
@@ -96,6 +98,7 @@ const Home = () => {
                 days={days}
                 today={today}
                 userId={user?.id ?? null}
+                holidays={holidays}
                 onFreeClick={handleFreeClick}
                 onMineClick={(desk, reservation, day) => setCancelling({ desk, reservation, day })}
             />
@@ -105,6 +108,7 @@ const Home = () => {
                 <ReservationModal
                     desk={reserving.desk}
                     initialDate={reserving.day}
+                    holidays={holidays}
                     onClose={() => setReserving(null)}
                     onConfirm={handleReserve}
                 />

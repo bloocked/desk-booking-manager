@@ -4,7 +4,6 @@ import { useAuthFetch } from "./useAuthFetch";
 export const useReservationActions = () => {
     const authFetch = useAuthFetch();
 
-    // no userId: the API takes the user from the token
     const createReservation = (deskId, startDate, endDate) =>
         authFetch("Reservations", {
             method: "POST",

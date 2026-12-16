@@ -5,12 +5,16 @@ export const DAY_STATUS = {
     MINE: "mine",
     TAKEN: "taken",
     MAINTENANCE: "maintenance",
+    HOLIDAY: "holiday",
 };
 
 // What is happening at a desk on one day.
-// Maintenance wins over reservations; userId is null when logged out,
-// so then every reservation counts as someone else's.
-export const getDayStatus = (desk, day, userId) => {
+// Holidays win over everything, then maintenance, then reservations.
+// userId is null when logged out, so then every reservation counts as someone else's.
+export const getDayStatus = (desk, day, userId, holidays) => {
+    const holiday = holidays.find((h) => h.date === day);
+    if (holiday) return { type: DAY_STATUS.HOLIDAY, holiday };
+
     const maintenance = desk.maintenances.find((m) => isWithin(m, day));
     if (maintenance) return { type: DAY_STATUS.MAINTENANCE, maintenance };
 

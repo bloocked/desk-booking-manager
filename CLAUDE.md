@@ -4,51 +4,80 @@ Uni course "Inžinerinis projektas" (KSK, secure systems), aiming for grade 10. 
 The user must explain REST principles and the security features at the defense. What's left is in `PLAN.md`.
 
 ## How the user wants to work
-- Stay as close to official tutorials as possible, and link the tutorial when adding something.
-- Explain *why* code is written a certain way. The user is learning JS/React and ASP.NET auth.
+- This is half a learning project. The user is learning JS/React and ASP.NET auth.
+  - Keep solutions simple and beginner-readable.
+  - Pick a more complex solution only when it is clearly better, and then explain why in the chat.
+- Stay close to official tutorials, and link the tutorial when adding something.
+- Explain decisions concisely in the chat, not in code comments.
+- Comments: only short ones where the code isn't obvious.
+  - Don't leave comments about what was removed or changed.
+  - Don't write long explanatory blocks.
 - Don't install anything globally. Local npm packages are fine.
-- Don't commit unless asked. The user commits themselves.
-- UI: plain, "human" style, not generic-AI. Use small radius (`rounded`), no outlines everywhere, solid fills, short plain text ("Book", "Booked", "Close").
+- Don't commit or stage unless asked. The user commits themselves.
+- UI: plain, "human" style, not generic-AI.
+  - Small radius (`rounded`), no outlines everywhere, solid fills.
+  - Short plain text ("Book", "Booked", "Close").
+- Use absolute paths in shell commands. The working directory moves between `api/` and `frontend/`.
 
 ## Stack
-- `api/`: ASP.NET Core, EF Core + SQLite (`Database.db`, migrations in `api/Migrations`), Auth0 JWT (`AddAuth0ApiAuthentication`). Runs on http://localhost:5183.
-- `frontend/`: React + Vite + Tailwind v4, react-router, `@auth0/auth0-react`, react-day-picker v10, IBM Plex Sans (`@fontsource`). Runs on http://localhost:5173.
+- `api/`: ASP.NET Core (.NET 11), EF Core + SQLite (`Database.db`), Auth0 JWT (`AddAuth0ApiAuthentication`).
+  - Runs on http://localhost:5183, Swagger at `/swagger` (it has no Authorize button).
+- `frontend/`: React + Vite + Tailwind v4, react-router, `@auth0/auth0-react`, react-day-picker, IBM Plex Sans.
+  - Runs on http://localhost:5173.
 - Auth0: SPA app + API with audience `https://saugiu-sistemu-projektas`.
-- `frontend/.env` holds `VITE_API_URL`, `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE` and `VITE_DEFAULT_USER_ID` (temporary, to be removed in step 2).
+  - Login is username/password only (Google connection turned off).
+  - The consent screen on localhost is expected.
+  - Tokens are kept in memory, so a page refresh logs the user out (see "Maybe" in the plan).
+- `frontend/.env` holds `VITE_API_URL`, `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`.
 - Dev servers are started by the user. Verify with `npx vite build` and `dotnet build`.
+- Migrations:
+  - Create with `dotnet ef migrations add Name` (dotnet-ef is already installed).
+  - They are applied on startup by `MigrateAsync()`.
+  - Tell the user the command, don't run it.
 
-## Access model
-- GETs are public. Logged-out users can browse, but booked cells show "Booked" with no names.
-- POST/DELETE `/api/Reservations` and `GET /api/Users/{id}` need `[Authorize]`.
-- Admin actions (planned) will use Auth0 RBAC: "Add Permissions in the Access Token" + `RequireClaim("permissions", "manage:desks")` policy.
+## Users and access
+- Auth0 holds the login (email, password). The `Users` table holds the app profile.
+  - The two are linked by `Users.Auth0Id` = the token's `sub`, read with `User.FindFirstValue(ClaimTypes.NameIdentifier)`.
+- `PUT /api/Users/me` creates the profile on first login and updates the name after that.
+  - The frontend (`useCurrentUser`) calls it on every load while logged in.
+  - It uses PUT, not GET, because GET must not have side effects.
+- `GET /api/Users/me` and `GET /api/Users/{id:int}` need login.
+- Reservations take the user from the token, never from the body.
+  - POST and DELETE need login.
+  - DELETE returns 404 if the booking doesn't exist, then 403 if it isn't the caller's.
+- GETs are public.
+  - `GET /api/Desks` includes `userName` on reservations only when the request has a valid token.
+  - Logged-out visitors see "Booked".
+- No admin role (decided against it).
 
 ## Frontend layout (`frontend/src`)
-- `pages/Home.jsx`: week schedule (Mon–Fri).
-  - Prev/next week; past weeks are viewable read-only with an amber notice.
-  - Clicking a free cell opens `ReservationModal`, or `loginWithRedirect` when logged out.
-  - Clicking your own cell opens `CancelModal` (whole booking or one day).
-- `pages/Profile.jsx`: user info + Upcoming/Past lists with Cancel. Bookings are derived from `GET Desks`.
-- `components/Schedule/WeekSchedule.jsx`: grid, `DayCell`, legend. Past columns are hatched and their buttons disabled.
-- `components/Reservation/`: `ReservationModal` (DayPicker range, disables past/booked/maintenance days) and `CancelModal`.
-- `components/Common/`: `Button`, `Modal`. `components/Layout/Header.jsx`. `components/Auth0/` holds tutorial Login/Logout buttons.
+- `pages/Home.jsx`: week schedule (Mon–Fri) with prev/next week.
+  - Past weeks are read-only.
+  - Clicking a free cell opens `ReservationModal`, or the login page when logged out.
+  - Clicking your own cell opens `CancelModal`.
+- `pages/Profile.jsx`: Auth0 profile + Upcoming/Past lists, built from `GET Desks`.
+- `components/Schedule/WeekSchedule.jsx`: grid, `DayCell`, legend. Past days are `bg-gray-50` with disabled buttons.
+- `components/Reservation/CancelModal.jsx`: shared by the schedule and the profile.
+  - Multi-day bookings get a day dropdown with "Cancel this day", plus "Cancel all".
+- `components/Layout/`:
+  - `Header`
+  - `Footer`: random quote fetched straight from https://dummyjson.com/quotes/random. This is the external API requirement. It allows CORS and needs no key, so there is no backend proxy.
 - `hooks/`:
-  - `useAuthFetch` (Bearer token via `getAccessTokenSilently`)
-  - `useDesks`, `useCurrentUser` (currently `Users/${VITE_DEFAULT_USER_ID}`), `useUserNames`, `useReservationActions` (still sends `userId`)
-- `utils/`: `api.js` (`apiFetch`), `date.js` (date strings `YYYY-MM-DD`, local-midnight parsing), `deskStatus.js`.
+  - `useAuthFetch` (Bearer token)
+  - `useDesks` (sends the token when logged in)
+  - `useCurrentUser` (PUT `Users/me`)
+  - `useReservationActions`
+- `utils/`: `api.js` (`apiFetch`), `date.js` (`YYYY-MM-DD` strings, local-midnight parsing, `getDaysBetween`), `deskStatus.js`.
 
 ## Backend notes
 - `ReservationsController.CreateReservation`:
   - `400` past date
   - `409` overlap with a reservation
   - `409` overlap with maintenance
+  - `400` if the range contains a Lithuanian public holiday
+- Holidays: `Services/HolidayService` (typed HttpClient to Nager.Date, `IMemoryCache` per year).
+  - If the API is down it returns no holidays, so bookings still work.
+  - `GET /api/Holidays?year=` is public. The frontend `useHolidays` loads this year and next.
 - `DELETE ?cancelDate=` splits a multi-day booking.
 - Middleware order: `UseAuthentication`/`UseAuthorization` come before `MapControllers`.
-
-## Known gaps (next step = PLAN step 2)
-- IDOR: `userId` comes from the request body / `VITE_DEFAULT_USER_ID`, and there is no ownership check on DELETE. The fix:
-  - add `Auth0Id` (`sub`, mapped to `ClaimTypes.NameIdentifier`)
-  - add `GET /api/Users/me`
-  - take the user from the token
-  - return `403` when the booking isn't the caller's
-- The backend doesn't block cancelling past bookings.
-- Logged-in flows haven't been tested in the browser yet.
+- The seeded users ("Demo User", "John Reservationer") have no `Auth0Id`, so nobody can cancel their bookings. That's useful for testing 403.

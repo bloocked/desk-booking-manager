@@ -6,6 +6,7 @@ using Enums;
 using DTOs.Reservations;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using Services;
 
 namespace Controllers;
 
@@ -14,10 +15,12 @@ namespace Controllers;
 public class ReservationsController : ControllerBase
 {
     private readonly ApiDbContext _context;
+    private readonly HolidayService _holidayService;
 
-    public ReservationsController(ApiDbContext context)
+    public ReservationsController(ApiDbContext context, HolidayService holidayService)
     {
         _context = context;
+        _holidayService = holidayService;
     }
 
     [HttpGet]
@@ -99,6 +102,12 @@ public class ReservationsController : ControllerBase
         if (reservationDto.StartDate < DateOnly.FromDateTime(DateTime.UtcNow))
         {
             return BadRequest("Cannot reserve dates in the past");
+        }
+
+        var holiday = await _holidayService.FindHolidayAsync(reservationDto.StartDate, reservationDto.EndDate);
+        if (holiday != null)
+        {
+            return BadRequest($"Cannot reserve on a public holiday ({holiday.Name}, {holiday.Date})");
         }
 
         if (await _context.Reservations.AnyAsync(r => r.DeskId == reservationDto.DeskId &&

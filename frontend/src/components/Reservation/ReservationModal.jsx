@@ -6,13 +6,14 @@ import Button from "../Common/Button";
 import { formatPeriod, parseDate, toDateString, toDayPickerRange } from "../../utils/date";
 
 // Pick a date range for one desk.
-// Past, reserved and maintenance days are disabled - the backend checks the same rules (400/409).
-const ReservationModal = ({ desk, initialDate, onClose, onConfirm }) => {
+// Past, reserved, maintenance and holiday days are disabled - the backend checks the same rules (400/409).
+const ReservationModal = ({ desk, initialDate, holidays, onClose, onConfirm }) => {
     const [range, setRange] = useState({ from: parseDate(initialDate), to: parseDate(initialDate) });
     const [submitting, setSubmitting] = useState(false);
 
     const reservedDays = desk.reservations.map(toDayPickerRange);
     const maintenanceDays = desk.maintenances.map(toDayPickerRange);
+    const holidayDays = holidays.map((h) => parseDate(h.date));
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -38,13 +39,14 @@ const ReservationModal = ({ desk, initialDate, onClose, onConfirm }) => {
                         onSelect={setRange}
                         defaultMonth={parseDate(initialDate)}
                         weekStartsOn={1}
-                        disabled={[{ before: today }, ...reservedDays, ...maintenanceDays]}
+                        disabled={[{ before: today }, ...reservedDays, ...maintenanceDays, ...holidayDays]}
                         // a selected range can't span across a disabled day
                         excludeDisabled
-                        modifiers={{ reserved: reservedDays, maintenance: maintenanceDays }}
+                        modifiers={{ reserved: reservedDays, maintenance: maintenanceDays, holiday: holidayDays }}
                         modifiersClassNames={{
                             reserved: "bg-gray-100 text-gray-500 line-through",
                             maintenance: "bg-red-50 text-red-700 line-through",
+                            holiday: "bg-amber-50 text-amber-700 line-through",
                         }}
                         style={{
                             "--rdp-accent-color": "#1d4ed8",

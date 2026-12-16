@@ -4,6 +4,7 @@ using Models;
 using System.Text.Json.Serialization;
 using utils;
 using Auth0.AspNetCore.Authentication.Api;
+using Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,13 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<ApiDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Database")));
+
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<HolidayService>(client =>
+{
+    client.BaseAddress = new Uri("https://date.nager.at/api/v3/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 
 builder.Services.AddCors(options =>
 {

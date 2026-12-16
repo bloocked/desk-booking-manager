@@ -1,56 +1,38 @@
 # Plan
 
-Goal (grade 10): REST API + React client + external API, with HTTPS, login, roles, and rate limiting.
-Access: anyone can browse, booking needs login, admin actions need the Admin role.
+What's left before the defense.
 
-**Done:** SQLite, Auth0 login, tokens sent from the frontend, `[Authorize]` on write endpoints,
-backend checks (overlap/maintenance `409`, past date `400`), frontend rework (week schedule, profile list).
+## 1. Test in the browser
+Log in, book a desk, cancel a whole booking and a single day (from the schedule and from the profile).
+Check that names show when logged in and "Booked" when logged out, and that the quote shows at the bottom.
+Try to cancel someone else's booking with curl, it should return 403.
+Check that holidays (e.g. 25 Dec) show in the schedule and that booking one with curl returns 400.
 
-## Left to do
+## 2. Rate limiting
+Limit how often someone can book, so the API can't be spammed. Too many requests get 429.
+Show it working with a curl loop.
 
-### 1. Test in the browser
-- [ ] Log in, book, cancel (whole / one day), see names, check the profile list
+## 3. Hardening
+- HTTPS and security headers.
+- Validation attributes on all request DTOs.
+- Don't allow cancelling bookings that are already in the past (only the frontend blocks it now).
+- Fix the OpenApi NU1903 warning.
+- Add `.env.example` and make sure no secrets are in git.
 
-### 2. Link Auth0 user to DB user (fixes "anyone can act as user 1")
-- [ ] Add `Auth0Id` (the token's `sub`) to `User` + migration
-- [ ] `GET /api/Users/me`: find or create the user by `sub`
-- [ ] Frontend: `useCurrentUser` calls `Users/me`; stop sending `userId` when booking
-- [ ] Backend: take the user from the token, not the request body
-- [ ] `DELETE`: return `403` if the booking isn't yours
-- [ ] Remove `VITE_DEFAULT_USER_ID`
+## 4. Defense prep
+- Go over status codes: 201 with Location, 204, 400, 401, 403, 404, 409, 429.
+- Caching headers on the desks list.
+- README with setup steps, an endpoint table and notes on REST principles.
 
-### 3. Admin role
-- [ ] Auth0: enable RBAC + "Add Permissions in the Access Token", create `manage:desks` and an Admin role
-- [ ] Policy in `Program.cs` + `[Authorize(Policy = "manage:desks")]` on admin endpoints
-- [ ] Check: no token `401`, normal user `403`, admin `200`
-
-### 4. Rate limiting
-- [ ] `AddRateLimiter` + `UseRateLimiter`, stricter limit on booking, returns `429`
-- [ ] Demo with a curl loop
-
-### 5. External API
-- [ ] Nager.Date: block bookings on Lithuanian public holidays, show them in the schedule
-
-### 6. Hardening
-- [ ] HSTS / HTTPS, security headers, `[Required]`/`[Range]` on DTOs
-- [ ] Fix the OpenApi NU1903 warning
-- [ ] `.env.example`, no secrets in git
-
-### 7. Defense prep
-- [ ] Status codes: `201` + `Location`, `204`, `400/401/403/404/409/429`
-- [ ] `Cache-Control`/`ETag` on `GET /api/Desks`
-- [ ] README (setup + endpoint table) and REST principles notes
+## Maybe
+- Stay logged in after a page refresh (Auth0 refresh tokens).
 
 ## Tutorials
-
 | Topic | Link |
 |---|---|
 | Auth0 React | https://auth0.com/docs/quickstart/spa/react |
-| auth0-react examples | https://github.com/auth0/auth0-react/blob/main/EXAMPLES.md |
-| Auth0 ASP.NET Web API | https://auth0.com/docs/quickstart/backend/aspnet-core-webapi |
-| Auth0 RBAC | https://auth0.com/docs/manage-users/access-control/configure-core-rbac |
-| ASP.NET `[Authorize]` | https://learn.microsoft.com/en-us/aspnet/core/security/authorization/simple |
-| ASP.NET policies | https://learn.microsoft.com/en-us/aspnet/core/security/authorization/claims |
+| HttpClient (typed clients) | https://learn.microsoft.com/en-us/aspnet/core/fundamentals/http-requests |
+| In-memory cache | https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory |
+| Nager.Date API | https://date.nager.at/Api |
 | ASP.NET rate limiting | https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit |
 | EF Core migrations | https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/ |
-| Nager.Date | https://date.nager.at/Api |

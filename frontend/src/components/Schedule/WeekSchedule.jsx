@@ -2,7 +2,7 @@ import { formatDay } from "../../utils/date";
 import { DAY_STATUS, getDayStatus } from "../../utils/deskStatus";
 
 // Desks (rows) x days (columns) for one week
-const WeekSchedule = ({ desks, days, today, userId, onFreeClick, onMineClick }) => {
+const WeekSchedule = ({ desks, days, today, userId, holidays, onFreeClick, onMineClick }) => {
     if (desks.length === 0) return <p className="text-gray-500">No desks yet.</p>;
 
     return (
@@ -21,6 +21,9 @@ const WeekSchedule = ({ desks, days, today, userId, onFreeClick, onMineClick }) 
                                 {formatDay(day)}
                                 {day === today && <span className="block text-xs">Today</span>}
                                 {day < today && <span className="block text-xs font-normal">Past</span>}
+                                {holidays.some((h) => h.date === day) && (
+                                    <span className="block text-xs font-normal text-amber-700">Holiday</span>
+                                )}
                             </th>
                         ))}
                     </tr>
@@ -32,7 +35,7 @@ const WeekSchedule = ({ desks, days, today, userId, onFreeClick, onMineClick }) 
                             {days.map((day) => (
                                 <td key={day} className={`p-1 ${day < today ? PAST_BACKGROUND : ""}`}>
                                     <DayCell
-                                        status={getDayStatus(desk, day, userId)}
+                                        status={getDayStatus(desk, day, userId, holidays)}
                                         isPast={day < today}
                                         onFreeClick={() => onFreeClick(desk, day)}
                                         onMineClick={(reservation) => onMineClick(desk, reservation, day)}
@@ -57,6 +60,13 @@ const DayCell = ({ status, isPast, onFreeClick, onMineClick }) => {
     const disabledClass = "disabled:cursor-not-allowed";
 
     switch (status.type) {
+        case DAY_STATUS.HOLIDAY:
+            return (
+                <div className={`${cellBase} ${pastClass} bg-amber-100 text-amber-800`} title={status.holiday.name}>
+                    <span className="truncate">{status.holiday.name}</span>
+                </div>
+            );
+
         case DAY_STATUS.MAINTENANCE:
             return (
                 <div
@@ -111,6 +121,7 @@ export const ScheduleLegend = () => (
         <LegendItem className="bg-blue-600" label="Yours" />
         <LegendItem className="bg-gray-200" label="Booked" />
         <LegendItem className="bg-red-100" label="Maintenance" />
+        <LegendItem className="bg-amber-100" label="Holiday" />
         <LegendItem className={`${PAST_BACKGROUND} ring-1 ring-gray-300`} label="Past" />
     </div>
 );
